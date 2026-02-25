@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GlucoGuard</title>
+<style>
+:root {
+  --bg: #0d1b2e;
+  --text: #eef2f7;
+  --muted: #7a90aa;
+  --border: rgba(255,255,255,0.1);
+  --accent: #38bdf8;
+  --safe: #34d399;
+  --warn: #fbbf24;
+  --danger: #f87171;
+  --low: #60a5fa;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: Georgia, 'Times New Roman', serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* BG */
+.bg-wrap {
+  position: fixed; inset: 0; z-index: 0;
+  background: linear-gradient(160deg, #080f1c 0%, #0f2040 50%, #080f1c 100%);
+}
+.bg-wrap svg { position: absolute; bottom: 0; left: 0; width: 100%; opacity: 0.2; }
+
+/* Moon */
+.moon {
+  position: absolute; top: 30px; right: 50px;
+  width: 70px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fffde7, #fbbf24 70%);
+  box-shadow: 0 0 40px rgba(251,191,36,0.25);
+  opacity: 0.65;
+}
+
+/* Stars */
+.stars { position: absolute; inset: 0; }
+.stars::before, .stars::after {
+  content: '';
+  position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 5% 8%, white, transparent),
+    radial-gradient(1px 1px at 18% 15%, white, transparent),
+    radial-gradient(1.5px 1.5px at 35% 5%, white, transparent),
+    radial-gradient(1px 1px at 55% 12%, white, transparent),
+    radial-gradient(1px 1px at 72% 7%, white, transparent),
+    radial-gradient(1px 1px at 88% 20%, white, transparent),
+    radial-gradient(1px 1px at 95% 40%, white, transparent),
+    radial-gradient(1px 1px at 12% 45%, white, transparent),
+    radial-gradient(1px 1px at 65% 35%, white, transparent),
+    radial-gradient(1px 1px at 40% 55%, white, transparent);
+  opacity: 0.5;
+}
+
+/* PAGE */
+.page {
+  position: relative; z-index: 1;
+  max-width: 500px; margin: 0 auto;
+  padding: 16px 14px 60px;
+}
+
+/* HEADER */
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 0 18px;
+}
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: linear-gradient(135deg, #f87171, #be123c);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.2rem;
+  box-shadow: 0 4px 16px rgba(248,113,113,0.35);
+}
+.logo h1 { font-size: 1.25rem; color: #fff; font-style: italic; }
+.logo p { font-family: Arial, sans-serif; font-size: 0.65rem; color: var(--muted); margin-top: 1px; }
+#clock { font-family: Arial, sans-serif; text-align: right; font-size: 0.72rem; color: var(--muted); line-height: 1.6; }
+
+/* STATUS CARD */
+.status-card {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(12px);
+  padding: 20px 22px 18px;
+  margin-bottom: 14px;
+}
+.sc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.sc-label { font-family: Arial, sans-serif; font-size: 0.65rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); }
+.sc-time { font-family: Arial, sans-serif; font-size: 0.7rem; background: rgba(255,255,255,0.07); padding: 4px 10px; border-radius: 20px; color: var(--muted); }
+.sc-reading { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 16px; }
+.sc-num { font-size: 5.5rem; font-weight: bold; line-height: 0.9; letter-spacing: -3px; transition: color 0.4s; }
+.sc-num.safe { color: var(--safe); }
+.sc-num.warn { color: var(--warn); }
+.sc-num.danger { color: var(--danger); }
+.sc-num.low { color: var(--low); }
+.sc-num.none { color: rgba(255,255,255,0.3); }
+.sc-right { padding-bottom: 10px; }
+.sc-unit { font-family: Arial, sans-serif; font-size: 0.8rem; color: var(--muted); }
+.sc-status {
+  font-family: Arial, sans-serif; display: inline-block; margin-top: 5px;
+  font-size: 0.7rem; font-weight: bold; padding: 3px 10px;
+  border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px;
+}
+.ss-safe { background: rgba(52,211,153,0.15); color: var(--safe); }
+.ss-warn { background: rgba(251,191,36,0.15); color: var(--warn); }
+.ss-danger { background: rgba(248,113,113,0.15); color: var(--danger); }
+.ss-low { background: rgba(96,165,250,0.15); color: var(--low); }
+.ss-none { background: rgba(255,255,255,0.07); color: var(--muted); }
+
+/* GAUGE */
+.gauge { height: 6px; border-radius: 3px; background: linear-gradient(to right, #60a5fa 0%, #34d399 28%, #fbbf24 58%, #f87171 80%, #dc2626 100%); position: relative; }
+.gauge-dot {
+  position: absolute; top: -4px; width: 14px; height: 14px;
+  border-radius: 50%; background: white; border: 2px solid var(--bg);
+  box-shadow: 0 0 8px rgba(255,255,255,0.5); transform: translateX(-50%);
+  transition: left 0.5s cubic-bezier(.34,1.56,.64,1);
+}
+.gauge-labels { display: flex; justify-content: space-between; font-family: Arial, sans-serif; font-size: 0.58rem; color: var(--muted); margin-top: 5px; }
+
+/* ALERT */
+.alert-bar {
+  border-radius: 12px; padding: 11px 14px; margin-bottom: 14px;
+  font-family: Arial, sans-serif; font-size: 0.82rem;
+  display: none; align-items: center; gap: 9px;
+  animation: blink 2s infinite;
+}
+.alert-bar.show { display: flex; }
+.ab-danger { background: rgba(248,113,113,0.12); border: 1px solid rgba(248,113,113,0.3); color: #fca5a5; }
+.ab-low { background: rgba(96,165,250,0.12); border: 1px solid rgba(96,165,250,0.3); color: #93c5fd; }
+@keyframes blink { 0%,100%{opacity:1}50%{opacity:0.7} }
+
+/* RANGE */
+.range-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 7px; margin-bottom: 14px; }
+.rp {
+  border-radius: 10px; padding: 9px 5px; text-align: center;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+  font-family: Arial, sans-serif; font-size: 0.65rem; color: var(--muted); line-height: 1.4;
+}
+.rp strong { display: block; font-size: 0.7rem; margin-bottom: 2px; }
+.rp.l strong { color: var(--low); }
+.rp.n strong { color: var(--safe); }
+.rp.h strong { color: var(--warn); }
+.rp.v strong { color: var(--danger); }
+
+/* TABS */
+.tabs {
+  display: flex; gap: 5px; margin-bottom: 14px;
+  background: rgba(255,255,255,0.04); border-radius: 12px;
+  padding: 4px; border: 1px solid var(--border);
+}
+.tab {
+  flex: 1; padding: 8px 4px; border: none; border-radius: 9px;
+  background: transparent; color: var(--muted);
+  font-family: Arial, sans-serif; font-size: 0.72rem; font-weight: bold;
+  cursor: pointer; transition: all 0.2s;
+}
+.tab.on { background: rgba(56,189,248,0.15); color: var(--accent); }
+
+.panel { display: none; }
+.panel.on { display: block; }
+
+/* CARD */
+.card {
+  border-radius: 18px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.04);
+  padding: 18px; margin-bottom: 14px;
+}
+.card-title { font-size: 1rem; font-weight: bold; margin-bottom: 14px; color: #fff; }
+
+/* FORM */
+.fgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.full { grid-column: 1/-1; }
+label { font-family: Arial, sans-serif; font-size: 0.63rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); font-weight: bold; }
+input, select, textarea {
+  background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 10px; padding: 10px 12px;
+  color: var(--text); font-family: Arial, sans-serif; font-size: 0.9rem; width: 100%;
+  transition: border-color 0.2s;
+}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+select option { background: #0d1b2e; }
+textarea { resize: none; }
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+.btn {
+  width: 100%; padding: 13px; border: none; border-radius: 12px;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  color: #050e1a; font-family: Arial, sans-serif;
+  font-size: 0.95rem; font-weight: bold; cursor: pointer;
+  box-shadow: 0 4px 20px rgba(56,189,248,0.3);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 28px rgba(56,189,248,0.45); }
+.btn:active { transform: scale(0.98); }
+
+/* AI BOX */
+.ai-box {
+  border-radius: 12px; border: 1px solid rgba(56,189,248,0.2);
+  background: rgba(56,189,248,0.06);
+  padding: 13px 15px; margin-top: 12px;
+  font-family: Arial, sans-serif; font-size: 0.82rem; line-height: 1.6; color: #8ecfe8;
+  display: none;
+}
+.ai-box.show { display: block; animation: fadeUp 0.4s ease; }
+.ai-hdr { font-size: 0.63rem; text-transform: uppercase; letter-spacing: 1px; color: var(--accent); margin-bottom: 6px; font-weight: bold; }
+@keyframes cursor-blink { 0%,100%{opacity:1}50%{opacity:0} }
+.typing::after { content: '▋'; animation: cursor-blink 1s infinite; }
+
+/* STATS */
+.stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; margin-bottom: 14px; }
+.stat {
+  border-radius: 12px; padding: 13px; text-align: center;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07);
+}
+.stat-v { font-size: 1.6rem; font-weight: bold; color: var(--accent); }
+.stat-l { font-family: Arial, sans-serif; font-size: 0.6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-top: 2px; }
+
+/* CHART */
+canvas { display: block; width: 100% !important; border-radius: 6px; }
+
+/* HISTORY */
+.hlist { display: flex; flex-direction: column; gap: 7px; }
+.hi {
+  display: flex; align-items: center; gap: 11px;
+  padding: 11px 13px; border-radius: 12px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-left: 3px solid;
+  animation: fadeUp 0.3s ease both;
+}
+.hi:hover { background: rgba(255,255,255,0.07); }
+.hi.safe { border-left-color: var(--safe); }
+.hi.warn { border-left-color: var(--warn); }
+.hi.danger { border-left-color: var(--danger); }
+.hi.low { border-left-color: var(--low); }
+.hv { font-size: 1.5rem; font-weight: bold; min-width: 52px; }
+.hv.safe { color: var(--safe); }
+.hv.warn { color: var(--warn); }
+.hv.danger { color: var(--danger); }
+.hv.low { color: var(--low); }
+.hm { flex: 1; }
+.hm-meal { font-family: Arial, sans-serif; font-size: 0.8rem; font-weight: bold; }
+.hm-time { font-family: Arial, sans-serif; font-size: 0.7rem; color: var(--muted); }
+.hm-note { font-family: Arial, sans-serif; font-size: 0.7rem; color: #527a99; margin-top: 1px; font-style: italic; }
+.badge {
+  font-family: Arial, sans-serif; font-size: 0.62rem; font-weight: bold;
+  padding: 3px 8px; border-radius: 20px; text-transform: uppercase;
+}
+.bs { background: rgba(52,211,153,0.15); color: var(--safe); }
+.bw { background: rgba(251,191,36,0.15); color: var(--warn); }
+.bd { background: rgba(248,113,113,0.15); color: var(--danger); }
+.bl { background: rgba(96,165,250,0.15); color: var(--low); }
+.del-btn {
+  background: none; border: none; cursor: pointer; color: var(--muted);
+  font-size: 0.75rem; padding: 4px 6px; border-radius: 6px; transition: all 0.2s;
+}
+.del-btn:hover { color: var(--danger); background: rgba(248,113,113,0.1); }
+
+.empty { text-align: center; color: var(--muted); font-family: Arial, sans-serif; padding: 28px; font-size: 0.85rem; }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<div class="bg-wrap">
+  <div class="stars"></div>
+  <div class="moon"></div>
+  <svg viewBox="0 0 1200 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet">
+    <!-- Ground -->
+    <rect x="0" y="340" width="1200" height="6" fill="#38bdf8" rx="3" opacity="0.4"/>
+    <!-- Path -->
+    <ellipse cx="600" cy="346" rx="420" ry="10" fill="#1e4060" opacity="0.4"/>
+
+    <!-- === PERSON 1: Old man with cane (far left) === -->
+    <g transform="translate(60,110)">
+      <ellipse cx="40" cy="130" rx="22" ry="42" fill="#4f8ef7"/>
+      <circle cx="40" cy="68" r="27" fill="#fde68a"/>
+      <!-- White wavy hair -->
+      <path d="M15 62 Q20 45 40 44 Q60 45 65 62" fill="#e5e7eb"/>
+      <ellipse cx="17" cy="64" rx="9" ry="11" fill="#e5e7eb"/>
+      <ellipse cx="63" cy="64" rx="9" ry="11" fill="#e5e7eb"/>
+      <!-- Eyes with wrinkles -->
+      <circle cx="31" cy="68" r="3.5" fill="#333"/>
+      <circle cx="49" cy="68" r="3.5" fill="#333"/>
+      <path d="M26 62 Q31 60 36 62" stroke="#c8a06a" stroke-width="1" fill="none"/>
+      <path d="M44 62 Q49 60 54 62" stroke="#c8a06a" stroke-width="1" fill="none"/>
+      <!-- Smile -->
+      <path d="M32 80 Q40 89 48 80" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <!-- Legs -->
+      <rect x="25" y="167" width="12" height="50" rx="6" fill="#3b6fd4"/>
+      <rect x="43" y="167" width="12" height="50" rx="6" fill="#3b6fd4"/>
+      <ellipse cx="31" cy="218" rx="15" ry="7" fill="#1a3a6e"/>
+      <ellipse cx="49" cy="218" rx="15" ry="7" fill="#1a3a6e"/>
+      <!-- Arms -->
+      <path d="M18 125 Q-8 148 -4 178" stroke="#fde68a" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <path d="M62 125 Q85 140 84 162" stroke="#fde68a" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <!-- Cane handle curve + shaft -->
+      <path d="M-4 178 L2 218" stroke="#a78bfa" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-4 178 Q-18 165 -10 152" stroke="#a78bfa" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="2" cy="220" rx="10" ry="5" fill="#7c3aed"/>
+    </g>
+
+    <!-- === PERSON 2: Elderly woman with shopping bag === -->
+    <g transform="translate(210,100)">
+      <ellipse cx="40" cy="135" rx="25" ry="46" fill="#f9a8d4"/>
+      <circle cx="40" cy="66" r="27" fill="#fde68a"/>
+      <!-- Bun + grey hair -->
+      <ellipse cx="40" cy="46" rx="24" ry="12" fill="#d1d5db"/>
+      <circle cx="40" cy="38" r="12" fill="#9ca3af"/>
+      <!-- Eyes + glasses -->
+      <circle cx="31" cy="66" r="3" fill="#333"/>
+      <circle cx="49" cy="66" r="3" fill="#333"/>
+      <ellipse cx="31" cy="66" rx="8" ry="6" fill="none" stroke="#93c5fd" stroke-width="2"/>
+      <ellipse cx="49" cy="66" rx="8" ry="6" fill="none" stroke="#93c5fd" stroke-width="2"/>
+      <line x1="39" y1="66" x2="41" y2="66" stroke="#93c5fd" stroke-width="2"/>
+      <!-- Smile -->
+      <path d="M32 79 Q40 88 48 79" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <!-- Legs -->
+      <rect x="26" y="175" width="12" height="45" rx="6" fill="#ec4899"/>
+      <rect x="44" y="175" width="12" height="45" rx="6" fill="#ec4899"/>
+      <ellipse cx="32" cy="222" rx="14" ry="6" fill="#831843"/>
+      <ellipse cx="50" cy="222" rx="14" ry="6" fill="#831843"/>
+      <!-- Arms -->
+      <path d="M15 128 Q-6 150 -2 176" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M65 128 Q88 148 84 170" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <!-- Bag -->
+      <rect x="-16" y="168" width="26" height="22" rx="4" fill="#7c3aed" opacity="0.85"/>
+      <path d="-10 168 Q-3 158 4 168" stroke="#5b21b6" stroke-width="2" fill="none"/>
+    </g>
+
+    <!-- === PERSON 3: Elderly couple holding hands (center) === -->
+    <g transform="translate(410,100)">
+      <!-- Man (left) -->
+      <ellipse cx="36" cy="132" rx="22" ry="42" fill="#6ee7b7"/>
+      <circle cx="36" cy="68" r="26" fill="#fde68a"/>
+      <ellipse cx="36" cy="50" rx="22" ry="9" fill="#e5e7eb"/>
+      <ellipse cx="14" cy="64" rx="9" ry="12" fill="#e5e7eb"/>
+      <circle cx="28" cy="68" r="3" fill="#333"/>
+      <circle cx="44" cy="68" r="3" fill="#333"/>
+      <path d="M29 80 Q36 88 43 80" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <rect x="22" y="168" width="12" height="50" rx="6" fill="#34d399"/>
+      <rect x="40" y="168" width="12" height="50" rx="6" fill="#34d399"/>
+      <ellipse cx="28" cy="220" rx="14" ry="6" fill="#064e3b"/>
+      <ellipse cx="46" cy="220" rx="14" ry="6" fill="#064e3b"/>
+      <!-- Woman (right) -->
+      <ellipse cx="100" cy="132" rx="24" ry="44" fill="#fb923c"/>
+      <circle cx="100" cy="66" r="26" fill="#fde68a"/>
+      <ellipse cx="100" cy="48" rx="21" ry="10" fill="#d1d5db"/>
+      <circle cx="100" cy="38" r="11" fill="#9ca3af"/>
+      <ellipse cx="122" cy="64" rx="9" ry="12" fill="#d1d5db"/>
+      <circle cx="92" cy="66" r="3" fill="#333"/>
+      <circle cx="108" cy="66" r="3" fill="#333"/>
+      <path d="M93 79 Q100 87 107 79" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <rect x="86" y="170" width="12" height="48" rx="6" fill="#f97316"/>
+      <rect x="104" y="170" width="12" height="48" rx="6" fill="#f97316"/>
+      <ellipse cx="92" cy="220" rx="14" ry="6" fill="#7c2d12"/>
+      <ellipse cx="110" cy="220" rx="14" ry="6" fill="#7c2d12"/>
+      <!-- Holding hands -->
+      <path d="M58 138 Q68 136 79 138" stroke="#fde68a" stroke-width="11" fill="none" stroke-linecap="round"/>
+      <!-- Heart above -->
+      <path d="M69 24 C69 18 62 12 62 20 C62 12 55 18 55 24 C55 30 69 42 69 42 C69 42 83 30 83 24 C83 18 76 12 76 20 C76 12 69 18 69 24Z" fill="#f87171"/>
+    </g>
+
+    <!-- === PERSON 4: Man with walker === -->
+    <g transform="translate(700,120)">
+      <!-- Walker -->
+      <line x1="0" y1="145" x2="0" y2="216" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+      <line x1="82" y1="145" x2="82" y2="216" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+      <line x1="0" y1="145" x2="82" y2="145" stroke="#94a3b8" stroke-width="4"/>
+      <line x1="0" y1="172" x2="82" y2="172" stroke="#94a3b8" stroke-width="3"/>
+      <circle cx="0" cy="218" r="7" fill="#64748b"/>
+      <circle cx="82" cy="218" r="7" fill="#64748b"/>
+      <!-- Body -->
+      <ellipse cx="41" cy="128" rx="22" ry="40" fill="#a78bfa"/>
+      <circle cx="41" cy="66" r="26" fill="#fde68a"/>
+      <!-- Bald + fringe -->
+      <ellipse cx="41" cy="48" rx="22" ry="7" fill="#e5e7eb" opacity="0.4"/>
+      <ellipse cx="20" cy="60" rx="9" ry="11" fill="#e5e7eb"/>
+      <ellipse cx="62" cy="60" rx="9" ry="11" fill="#e5e7eb"/>
+      <circle cx="33" cy="66" r="3" fill="#333"/>
+      <circle cx="49" cy="66" r="3" fill="#333"/>
+      <path d="M34 79 Q41 87 48 79" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <rect x="27" y="163" width="12" height="52" rx="6" fill="#7c3aed"/>
+      <rect x="45" y="163" width="12" height="52" rx="6" fill="#7c3aed"/>
+      <ellipse cx="33" cy="217" rx="14" ry="6" fill="#3b0764"/>
+      <ellipse cx="51" cy="217" rx="14" ry="6" fill="#3b0764"/>
+      <!-- Arms to walker -->
+      <path d="M19 118 Q4 142 0 148" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M63 118 Q78 142 82 148" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- === PERSON 5: Woman reading book === -->
+    <g transform="translate(910,120)">
+      <ellipse cx="40" cy="128" rx="21" ry="40" fill="#86efac"/>
+      <circle cx="40" cy="66" r="25" fill="#fde68a"/>
+      <!-- Long white hair -->
+      <ellipse cx="40" cy="48" rx="22" ry="10" fill="#f1f5f9"/>
+      <ellipse cx="17" cy="64" rx="9" ry="14" fill="#f1f5f9"/>
+      <ellipse cx="63" cy="64" rx="9" ry="14" fill="#f1f5f9"/>
+      <!-- Glasses looking down -->
+      <ellipse cx="32" cy="70" rx="7" ry="5" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
+      <ellipse cx="48" cy="70" rx="7" ry="5" fill="none" stroke="#93c5fd" stroke-width="1.5"/>
+      <line x1="39" y1="70" x2="41" y2="70" stroke="#93c5fd" stroke-width="1.5"/>
+      <ellipse cx="32" cy="70" rx="3" ry="2.5" fill="#333"/>
+      <ellipse cx="48" cy="70" rx="3" ry="2.5" fill="#333"/>
+      <path d="M33 81 Q40 89 47 81" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <!-- Book -->
+      <rect x="2" y="152" width="54" height="36" rx="4" fill="#38bdf8"/>
+      <line x1="29" y1="152" x2="29" y2="188" stroke="#0ea5e9" stroke-width="2"/>
+      <line x1="7" y1="162" x2="24" y2="162" stroke="#0c4a6e" stroke-width="1.5"/>
+      <line x1="7" y1="170" x2="24" y2="170" stroke="#0c4a6e" stroke-width="1.5"/>
+      <line x1="7" y1="178" x2="24" y2="178" stroke="#0c4a6e" stroke-width="1.5"/>
+      <line x1="34" y1="162" x2="51" y2="162" stroke="#0c4a6e" stroke-width="1.5"/>
+      <line x1="34" y1="170" x2="51" y2="170" stroke="#0c4a6e" stroke-width="1.5"/>
+      <line x1="34" y1="178" x2="51" y2="178" stroke="#0c4a6e" stroke-width="1.5"/>
+      <!-- Arms -->
+      <path d="M19 122 Q8 142 10 154" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M61 122 Q70 142 52 154" stroke="#fde68a" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <rect x="22" y="164" width="12" height="50" rx="6" fill="#4ade80"/>
+      <rect x="40" y="164" width="12" height="50" rx="6" fill="#4ade80"/>
+      <ellipse cx="28" cy="216" rx="14" ry="6" fill="#14532d"/>
+      <ellipse cx="46" cy="216" rx="14" ry="6" fill="#14532d"/>
+    </g>
+
+    <!-- === PERSON 6: Nurse/doctor === -->
+    <g transform="translate(1075,115)">
+      <ellipse cx="40" cy="128" rx="22" ry="42" fill="#f8fafc"/>
+      <circle cx="40" cy="65" r="26" fill="#fde68a"/>
+      <ellipse cx="40" cy="47" rx="20" ry="9" fill="#1e3a5f"/>
+      <circle cx="32" cy="65" r="3" fill="#333"/>
+      <circle cx="48" cy="65" r="3" fill="#333"/>
+      <path d="M33 77 Q40 85 47 77" stroke="#8b5e3c" stroke-width="2" fill="none"/>
+      <!-- Cross -->
+      <rect x="34" y="102" width="12" height="4" rx="2" fill="#f87171"/>
+      <rect x="38" y="98" width="4" height="12" rx="2" fill="#f87171"/>
+      <!-- Stethoscope -->
+      <path d="M60 108 Q82 120 80 146 Q80 165 62 165 Q44 165 44 146" stroke="#60a5fa" stroke-width="2.5" fill="none"/>
+      <circle cx="44" cy="146" r="7" fill="none" stroke="#60a5fa" stroke-width="2.5"/>
+      <rect x="25" y="165" width="12" height="50" rx="6" fill="#e2e8f0"/>
+      <rect x="43" y="165" width="12" height="50" rx="6" fill="#e2e8f0"/>
+      <ellipse cx="31" cy="217" rx="14" ry="6" fill="#1e3a5f"/>
+      <ellipse cx="49" cy="217" rx="14" ry="6" fill="#1e3a5f"/>
+    </g>
+
+    <!-- Trees -->
+    <g transform="translate(370,188)">
+      <rect x="17" y="90" width="9" height="58" fill="#2d4a22"/>
+      <ellipse cx="21" cy="68" rx="28" ry="38" fill="#166534" opacity="0.85"/>
+      <ellipse cx="8" cy="82" rx="20" ry="28" fill="#15803d" opacity="0.7"/>
+    </g>
+    <g transform="translate(860,195)">
+      <rect x="15" y="70" width="9" height="65" fill="#2d4a22"/>
+      <ellipse cx="19" cy="50" rx="24" ry="34" fill="#166534" opacity="0.85"/>
+    </g>
+    <g transform="translate(660,200)">
+      <rect x="13" y="60" width="7" height="60" fill="#2d4a22"/>
+      <ellipse cx="16" cy="42" rx="20" ry="28" fill="#166534" opacity="0.9"/>
+    </g>
+
+    <!-- Benches -->
+    <g transform="translate(310,278)">
+      <rect x="0" y="0" width="82" height="9" rx="4" fill="#7c5a3a"/>
+      <rect x="0" y="15" width="82" height="9" rx="4" fill="#7c5a3a"/>
+      <rect x="4" y="9" width="9" height="32" rx="4" fill="#5c4030"/>
+      <rect x="69" y="9" width="9" height="32" rx="4" fill="#5c4030"/>
+    </g>
+    <g transform="translate(810,278)">
+      <rect x="0" y="0" width="82" height="9" rx="4" fill="#7c5a3a"/>
+      <rect x="0" y="15" width="82" height="9" rx="4" fill="#7c5a3a"/>
+      <rect x="4" y="9" width="9" height="32" rx="4" fill="#5c4030"/>
+      <rect x="69" y="9" width="9" height="32" rx="4" fill="#5c4030"/>
+    </g>
+
+    <!-- Lampposts -->
+    <g transform="translate(180,180)">
+      <rect x="10" y="0" width="6" height="155" rx="3" fill="#94a3b8"/>
+      <ellipse cx="13" cy="6" rx="20" ry="9" fill="#fbbf24" opacity="0.7"/>
+      <ellipse cx="13" cy="8" rx="22" ry="6" fill="#fef9c3" opacity="0.3"/>
+    </g>
+    <g transform="translate(1010,180)">
+      <rect x="10" y="0" width="6" height="155" rx="3" fill="#94a3b8"/>
+      <ellipse cx="13" cy="6" rx="20" ry="9" fill="#fbbf24" opacity="0.7"/>
+      <ellipse cx="13" cy="8" rx="22" ry="6" fill="#fef9c3" opacity="0.3"/>
+    </g>
+  </svg>
+</div>
+
+<!-- APP -->
+<div class="page">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🩸</div>
+      <div>
+        <h1>GlucoGuard</h1>
+        <p>Senior Blood Sugar Monitor</p>
+      </div>
+    </div>
+    <div id="clock"></div>
+  </header>
+
+  <!-- Status -->
+  <div class="status-card">
+    <div class="sc-top">
+      <div class="sc-label">Latest Reading</div>
+      <div class="sc-time" id="scTime">No reading yet</div>
+    </div>
+    <div class="sc-reading">
+      <div class="sc-num none" id="scNum">—</div>
+      <div class="sc-right">
+        <div class="sc-unit">mg/dL</div>
+        <div class="sc-status ss-none" id="scStatus">Waiting…</div>
+      </div>
+    </div>
+    <div class="gauge"><div class="gauge-dot" id="gaugeDot" style="left:2%"></div></div>
+    <div class="gauge-labels"><span>Low &lt;70</span><span>Normal</span><span>High</span><span>&gt;200</span></div>
+  </div>
+
+  <!-- Alert -->
+  <div class="alert-bar" id="alertBar">
+    <span id="alertIcon">⚠️</span>
+    <span id="alertMsg"></span>
+  </div>
+
+  <!-- Range -->
+  <div class="range-row">
+    <div class="rp l"><strong>&lt;70</strong>Low</div>
+    <div class="rp n"><strong>70–140</strong>Normal</div>
+    <div class="rp h"><strong>141–200</strong>High</div>
+    <div class="rp v"><strong>&gt;200</strong>Very High</div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab on" onclick="goTab('log',this)">📋 Log</button>
+    <button class="tab" onclick="goTab('trends',this)">📈 Trends</button>
+    <button class="tab" onclick="goTab('history',this)">🕑 History</button>
+    <button class="tab" onclick="goTab('ai',this)">🤖 AI</button>
+  </div>
+
+  <!-- LOG -->
+  <div class="panel on" id="p-log">
+    <div class="card">
+      <div class="card-title">🩺 Log a Reading</div>
+      <div class="fgrid">
+        <div class="fg"><label>Blood Sugar (mg/dL)</label><input type="number" id="gInput" placeholder="e.g. 105" min="20" max="600"></div>
+        <div class="fg"><label>Meal Context</label>
+          <select id="mInput">
+            <option>Fasting</option><option>Before Meal</option>
+            <option>After Meal</option><option>Bedtime</option><option>Random</option>
+          </select>
+        </div>
+        <div class="fg"><label>Patient Name</label><input type="text" id="pInput" placeholder="e.g. Margaret"></div>
+        <div class="fg"><label>Symptoms</label><input type="text" id="sInput" placeholder="e.g. dizzy, thirsty"></div>
+        <div class="fg full"><label>Caregiver Notes</label><textarea id="nInput" rows="2" placeholder="Additional notes..."></textarea></div>
+      </div>
+      <button class="btn" onclick="logReading()">✚ Log Reading</button>
+      <div class="ai-box" id="aiInstant">
+        <div class="ai-hdr">🤖 AI Instant Assessment</div>
+        <div id="aiInstantTxt"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRENDS -->
+  <div class="panel" id="p-trends">
+    <div class="stats" id="statsBox">
+      <div class="stat"><div class="stat-v" id="sAvg">—</div><div class="stat-l">Avg mg/dL</div></div>
+      <div class="stat"><div class="stat-v" id="sHigh" style="color:var(--danger)">—</div><div class="stat-l">Highest</div></div>
+      <div class="stat"><div class="stat-v" id="sLow" style="color:var(--low)">—</div><div class="stat-l">Lowest</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📈 Blood Sugar Trend</div>
+      <canvas id="chart" height="140"></canvas>
+      <div id="chartEmpty" class="empty">Log at least 2 readings to see the trend.</div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="panel" id="p-history">
+    <div class="card">
+      <div class="card-title">🕑 Reading History</div>
+      <div class="hlist" id="hList"><div class="empty">No readings yet.</div></div>
+    </div>
+  </div>
+
+  <!-- AI -->
+  <div class="panel" id="p-ai">
+    <div class="card">
+      <div class="card-title">🤖 AI Health Advisor</div>
+      <p style="font-family:Arial,sans-serif;font-size:0.8rem;color:var(--muted);margin-bottom:12px">Ask anything about your senior's blood sugar. Not a substitute for medical advice.</p>
+      <textarea id="aiQ" rows="3" placeholder="e.g. 'My readings spike after dinner, what could help?'"></textarea>
+      <button class="btn" style="margin-top:10px" onclick="askAI()">Ask AI Advisor →</button>
+      <div class="ai-box" id="aiAns" style="margin-top:12px">
+        <div class="ai-hdr">🤖 AI Response</div>
+        <div id="aiAnsTxt"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let readings = JSON.parse(localStorage.getItem('gg3') || '[]');
+
+function cls(v) {
+  if (v < 70)  return {c:'low',    lbl:'Low ⚡',      sc:'ss-low',    bc:'bl', aBg:'ab-low',   aTxt:'Blood sugar LOW. Give glucose immediately. Call for help if needed.'};
+  if (v <=140) return {c:'safe',   lbl:'Normal ✓',    sc:'ss-safe',   bc:'bs', aBg:'',         aTxt:''};
+  if (v <=200) return {c:'warn',   lbl:'Elevated ⚠️', sc:'ss-warn',   bc:'bw', aBg:'',         aTxt:''};
+  return              {c:'danger', lbl:'Very High 🚨', sc:'ss-danger', bc:'bd', aBg:'ab-danger', aTxt:'Blood sugar VERY HIGH. Hydrate, check symptoms, contact doctor now.'};
+}
+
+function gPct(v) { return ((Math.max(40,Math.min(v,360))-40)/(360-40)*100).toFixed(1); }
+
+function tick() {
+  const n = new Date();
+  document.getElementById('clock').innerHTML =
+    n.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) + '<br>' +
+    n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(tick,1000); tick();
+
+function goTab(name, btn) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('p-'+name).classList.add('on');
+  btn.classList.add('on');
+  if (name==='trends') drawChart();
+}
+
+async function logReading() {
+  const v = parseInt(document.getElementById('gInput').value);
+  if (!v||v<20||v>600){alert('Enter a valid value (20–600 mg/dL).');return;}
+  const meal = document.getElementById('mInput').value;
+  const note = document.getElementById('nInput').value.trim();
+  const patient = document.getElementById('pInput').value.trim() || 'Patient';
+  const syms = document.getElementById('sInput').value.trim();
+  const now = new Date();
+  const r = {
+    id: Date.now(), val:v, meal, note, patient, syms,
+    time: now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'}),
+    date: now.toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+    ts: now.getTime()
+  };
+  readings.unshift(r);
+  if(readings.length>100) readings.pop();
+  save(); render();
+  document.getElementById('gInput').value='';
+  document.getElementById('nInput').value='';
+  document.getElementById('sInput').value='';
+  await aiInstant(r);
+}
+
+function render() {
+  const R = readings[0];
+  const ab = document.getElementById('alertBar');
+  ab.className = 'alert-bar';
+  if (R) {
+    const c = cls(R.val);
+    const n = document.getElementById('scNum');
+    n.className = 'sc-num '+c.c; n.textContent = R.val;
+    const s = document.getElementById('scStatus');
+    s.className = 'sc-status '+c.sc; s.textContent = c.lbl;
+    document.getElementById('scTime').textContent = R.date+' · '+R.time;
+    document.getElementById('gaugeDot').style.left = gPct(R.val)+'%';
+    if (c.aTxt) {
+      ab.classList.add('show', c.aBg);
+      document.getElementById('alertIcon').textContent = c.c==='low'?'⚡':'🚨';
+      document.getElementById('alertMsg').textContent = c.aTxt;
+    }
+  }
+  renderHistory();
+  renderStats();
+}
+
+function renderHistory() {
+  const el = document.getElementById('hList');
+  if (!readings.length) { el.innerHTML='<div class="empty">No readings yet.</div>'; return; }
+  el.innerHTML = readings.slice(0,30).map(r=>{
+    const c = cls(r.val);
+    return `<div class="hi ${c.c}">
+      <div class="hv ${c.c}">${r.val}</div>
+      <div class="hm">
+        <div class="hm-meal">${r.patient} · ${r.meal}</div>
+        <div class="hm-time">${r.date} at ${r.time}</div>
+        ${r.syms?`<div class="hm-note">Symptoms: ${r.syms}</div>`:''}
+        ${r.note?`<div class="hm-note">"${r.note}"</div>`:''}
+      </div>
+      <span class="badge ${c.bc}">${c.c==='safe'?'Normal':c.c==='warn'?'High':c.c==='danger'?'Very High':'Low'}</span>
+      <button class="del-btn" onclick="del(${r.id})">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function renderStats() {
+  if (!readings.length) return;
+  const vals = readings.map(r=>r.val);
+  document.getElementById('sAvg').textContent = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  document.getElementById('sHigh').textContent = Math.max(...vals);
+  document.getElementById('sLow').textContent = Math.min(...vals);
+}
+
+function drawChart() {
+  const canvas = document.getElementById('chart');
+  const empty = document.getElementById('chartEmpty');
+  const pts = readings.slice(0,15).reverse();
+  if (pts.length < 2) { canvas.style.display='none'; empty.style.display='block'; return; }
+  canvas.style.display='block'; empty.style.display='none';
+  const dpr = window.devicePixelRatio||1;
+  const W = canvas.parentElement.clientWidth-2, H = 140;
+  canvas.width=W*dpr; canvas.height=H*dpr;
+  canvas.style.width=W+'px'; canvas.style.height=H+'px';
+  const ctx = canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  const vals=pts.map(p=>p.val), minV=Math.min(...vals,55), maxV=Math.max(...vals,225);
+  const px=14,py=16,iw=W-px*2,ih=H-py*2;
+  const x=i=>px+(i/(pts.length-1))*iw, y=v=>py+(1-(v-minV)/(maxV-minV))*ih;
+  // grid lines
+  [70,140,200].forEach(ref=>{
+    ctx.beginPath(); ctx.setLineDash([4,6]); ctx.lineWidth=1;
+    ctx.strokeStyle=ref===70?'rgba(96,165,250,0.35)':ref===140?'rgba(52,211,153,0.35)':'rgba(248,113,113,0.35)';
+    ctx.moveTo(px,y(ref)); ctx.lineTo(px+iw,y(ref)); ctx.stroke();
+    ctx.fillStyle=ref===70?'#60a5fa':ref===140?'#34d399':'#f87171';
+    ctx.font='9px Arial'; ctx.textAlign='left'; ctx.fillText(ref,px+2,y(ref)-3);
+  });
+  ctx.setLineDash([]);
+  // area
+  const grad=ctx.createLinearGradient(0,py,0,py+ih);
+  grad.addColorStop(0,'rgba(56,189,248,0.22)'); grad.addColorStop(1,'rgba(56,189,248,0.01)');
+  ctx.beginPath();
+  pts.forEach((p,i)=>i===0?ctx.moveTo(x(i),y(p.val)):ctx.lineTo(x(i),y(p.val)));
+  ctx.lineTo(x(pts.length-1),py+ih); ctx.lineTo(px,py+ih);
+  ctx.closePath(); ctx.fillStyle=grad; ctx.fill();
+  // line
+  ctx.beginPath(); ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2.5;
+  pts.forEach((p,i)=>i===0?ctx.moveTo(x(i),y(p.val)):ctx.lineTo(x(i),y(p.val)));
+  ctx.stroke();
+  // dots
+  pts.forEach((p,i)=>{
+    const c=cls(p.val);
+    const col=c.c==='safe'?'#34d399':c.c==='warn'?'#fbbf24':c.c==='danger'?'#f87171':'#60a5fa';
+    ctx.beginPath(); ctx.arc(x(i),y(p.val),5,0,Math.PI*2);
+    ctx.fillStyle=col; ctx.fill(); ctx.strokeStyle='#0d1b2e'; ctx.lineWidth=2; ctx.stroke();
+    ctx.fillStyle='#eef2f7'; ctx.font='8px Arial'; ctx.textAlign='center';
+    ctx.fillText(p.val,x(i),y(p.val)-10);
+  });
+}
+
+function del(id) { readings=readings.filter(r=>r.id!==id); save(); render(); }
+function save() { localStorage.setItem('gg3',JSON.stringify(readings)); }
+
+async function aiInstant(r) {
+  const box=document.getElementById('aiInstant');
+  const txt=document.getElementById('aiInstantTxt');
+  box.classList.add('show');
+  txt.className='typing'; txt.textContent='Analyzing…';
+  const recent=readings.slice(0,5).map(r=>`${r.val}mg/dL (${r.meal})`).join(', ');
+  const prompt=`You are a senior care assistant. Reading logged: ${r.val} mg/dL, context: ${r.meal}, patient: ${r.patient}${r.syms?', symptoms: '+r.syms:''}. Recent: ${recent}. Give a 2-3 sentence calm practical assessment with one tip.`;
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:200,messages:[{role:'user',content:prompt}]})
+    });
+    const d=await res.json();
+    txt.className=''; txt.textContent=d.content?.[0]?.text||'Assessment unavailable.';
+  } catch(e) { txt.className=''; txt.textContent='AI unavailable — check network.'; }
+}
+
+async function askAI() {
+  const q=document.getElementById('aiQ').value.trim();
+  if(!q){alert('Enter a question first.');return;}
+  const box=document.getElementById('aiAns');
+  const txt=document.getElementById('aiAnsTxt');
+  box.classList.add('show');
+  txt.className='typing'; txt.textContent='Thinking…';
+  const recent=readings.slice(0,10).map(r=>`${r.val}mg/dL (${r.meal}, ${r.date})`).join('; ')||'No readings yet.';
+  const prompt=`Senior care health assistant. Patient readings: ${recent}. Question: "${q}". Reply in 3-5 warm, practical sentences. Use simple language. Recommend consulting a doctor for medical decisions.`;
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:400,messages:[{role:'user',content:prompt}]})
+    });
+    const d=await res.json();
+    txt.className=''; txt.textContent=d.content?.[0]?.text||'Unable to respond.';
+  } catch(e) { txt.className=''; txt.textContent='Could not reach AI. Check your connection.'; }
+}
+
+render();
+window.addEventListener('resize',()=>{
+  if(document.getElementById('p-trends').classList.contains('on')) drawChart();
+});
+</script>
+</body>
+</html>
